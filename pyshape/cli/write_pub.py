@@ -10,7 +10,6 @@ import argparse
 from dataclasses import dataclass
 import logging
 from pathlib import Path
-import subprocess
 from ..io.obs_io import obsFile
 from ..utils import check_file, check_dir, empty_dir, run_shape
 from .config import logger, error_exit
@@ -23,6 +22,7 @@ lazy import trimesh #lc and model (as can take obj as file input type)
 lazy from ..io.mod_io import modFile #lc and model (if given as shape mod format)
 lazy from ..simulation.pub_lightcurve_generator import pub_lightcurve_generator #lc
 lazy from ..jinja_env import render_and_compile_pdf #lc and cw
+lazy from PIL import Image #cw only
 
 
 def write_pub(modfile,outdir,
@@ -80,11 +80,14 @@ def write_pub(modfile,outdir,
                         fig_title = fr'{len(cw_list)+1:d} $\bullet$ {frame.date.isot.split("T")[0]} $\bullet$ {frame.date.jd:.3f}'
 
                         logger.info(f'Plotting {fit.name}')
+                        #Create fit pdf
                         fit_pdf = pub_path / f'CW_fit_{setno:02d}_{frameno:02d}.pdf'
-                        pos_pdf = pub_path / f'CW_pos_{setno:02d}_{frameno:02d}.pdf'
                         doppler.pub_doppler(fit, dop_info, fig_title, save=fit_pdf)
-                        subprocess.run(['convert', ppm, pos_pdf], check=True)
-
+                        #Create pos pdf
+                        pos_pdf = pub_path / f'CW_pos_{setno:02d}_{frameno:02d}.pdf'
+                        with Image.open(ppm) as im:
+                            im.convert("RGB").save(pos_pdf, "PDF", resolution=100.0)
+                            
                         cw_list.append({
                             'setno': setno,
                             'frameno': frameno,
