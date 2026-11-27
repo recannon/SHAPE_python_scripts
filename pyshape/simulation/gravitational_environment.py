@@ -98,8 +98,8 @@ def gravitational_potential_and_slopes(mesh, density, period_hr):
     cos_theta = -np.einsum('ij,ij->i', g_eff, Fn) / np.linalg.norm(g_eff, axis=1)
     slopes = np.degrees(np.arccos(np.clip(cos_theta, -1.0, 1.0)))
 
-    print(f'{-U-U_cent}')
-    print(f'{slopes}')
+    # print(f'{-U-U_cent}')
+    # print(f'{slopes}')
 
     return U, U_cent, slopes
 
