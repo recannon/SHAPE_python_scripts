@@ -1,6 +1,8 @@
-#Last modified by @recannon 27/08/2026
+#Last modified by @recannon 20261127
 
-#27/08/2026 - More Documentation
+#20261127 - Use new slurm_pshape function to call sbatch with python
+#           Builds grid first and checks number of jobs before copying/creating scan files
+#20260827 - More Documentation
 
 #Creates and runs a grid scan of two specified parameters
 #Can run subscans with different phi/angle2 values
@@ -19,6 +21,7 @@ from rich.progress import Progress
 from ..io.mod_io import modFile
 from ..cli.config import logger, error_exit, console
 from ..io import scan_io
+from ..cli.slurm_pshape import slurm_pshape
 
 def run_grid_scan(mod_template,obs_template,
                   p1,p2,
@@ -42,9 +45,11 @@ def run_grid_scan(mod_template,obs_template,
         make_grid_scan_files(p1,p2,p1_vals,p2_vals,polescan,
                              mod_template,obs_template,cwd,angle2) 
     
-        script_dir = Path(__file__).resolve().parents[2]
-        subprocess.run(["sbatch", f"--array=1-{no_jobs}", f'{script_dir}/launch_fitting.sbatch'])
-        logger.info(f'Submitted SLURM array jobs 1-{no_jobs}')
+        slurm_pshape([1,no_jobs], 'grid_scan', 12, 1, 12, 2)
+
+        # script_dir = Path(__file__).resolve().parents[2]
+        # subprocess.run(["sbatch", f"--array=1-{no_jobs}", f'{script_dir}/launch_fitting.sbatch'])
+        # logger.info(f'Submitted SLURM array jobs 1-{no_jobs}')
     
     elif angle2_range:
         
@@ -77,10 +82,12 @@ def run_grid_scan(mod_template,obs_template,
 
         shutil.copy(f'{subdir}/namecores.txt', f'{cwd}/namecores.txt')
 
-        a2_strs = [str(angle) for angle in a2_list]
-        script_dir = Path(__file__).resolve().parents[2]
-        subprocess.run(["sbatch", f"--array=1-{no_jobs}", f'{script_dir}/launch_fitting.sbatch', ' '.join(a2_strs)])
-        logger.info(f'Submitted SLURM array jobs 1-{no_jobs}')
+        #Hard coding this for now, will add arg calls later.
+        slurm_pshape([1,no_jobs], 'grid_scan', 12, 1, 12, 2, a2_list)
+        # a2_strs = [str(angle) for angle in a2_list]
+        # script_dir = Path(__file__).resolve().parents[2]
+        # subprocess.run(["sbatch", f"--array=1-{no_jobs}", f'{script_dir}/launch_fitting.sbatch', ' '.join(a2_strs)])
+        # logger.info(f'Submitted SLURM array jobs 1-{no_jobs}')
         
     return
 
@@ -104,9 +111,9 @@ def make_grid_scan_files(p1,p2,
     p2_owner = owner_map.get(p2.location)
 
     if p1_owner is None:
-        error_exit(f'Unknown target "{p1.location}"')
+        error_exit(f'Unknown owner "{p1.location}" for variable "{p1.name}"')
     if p2_owner is None:
-        error_exit(f'Unknown target "{p2.location}"')
+        error_exit(f'Unknown owner "{p2.location}" for variable "{p2.name}"')
     
     with open(f'{outf}/namecores.txt', 'w') as namecores:
         for p1_val, p2_val in zip(p1_vals, p2_vals):

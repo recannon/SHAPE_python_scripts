@@ -92,9 +92,17 @@ def write_pub(modfile,outdir,
                             'pos_pdf': pos_pdf,
                         })
 
-                out_stem = f'PubCW_{identifier}'
-                render_and_compile_pdf('pub_cw_plots.tex.j2', {'cw_list': cw_list},
-                                    out_stem, pub_path, outdir)
+                batch_size = 10
+                for i in range(0, len(cw_list), batch_size):
+                    batch = cw_list[i:i + batch_size]
+                    batch_no = i // batch_size + 1
+                    out_stem = f'PubCW_{identifier}-{batch_no}'
+                    render_and_compile_pdf('pub_cw_plots.tex.j2', {'cw_list': batch},
+                                        out_stem, pub_path, outdir)
+
+                # out_stem = f'PubCW_{identifier}'
+                # render_and_compile_pdf('pub_cw_plots.tex.j2', {'cw_list': cw_list},
+                                    # out_stem, pub_path, outdir)
                         
             if not dd_sets and dd_args:
                 logger.warning('Skipping DDs, none found in obsfile')
