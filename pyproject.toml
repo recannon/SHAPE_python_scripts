@@ -43,6 +43,9 @@ where = ["."]
 include = ["pyshape*"]  # Only include the pyshape package
 exclude = ["notebooks*", "tests*"]
 
+[tool.setuptools.package-data]
+pyshape = ["templates/**/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
