@@ -1,20 +1,17 @@
 #Last modified by @recannon 20261110
 
+#20261128 - Simplified func call with ColourBar dataclass
 #20261110 - Restructure so colours can be made of a gravitational potential colour map
 #           Now they are calculated before the plotting routines are called
 #20261028 - General tidy up
 
-from astropy.stats import sigma_clip
-from astropy.time import Time
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FormatStrFormatter
 from mpl_toolkits.mplot3d.art3d import PolyCollection
-from matplotlib import cm
+from matplotlib import cm, colors
 import numpy as np
 from rich.progress import track
-
-from ..cli.config import logger
-from ..io.mod_io import modFile
+from dataclasses import dataclass
 
 #x_label, y_label, invert_x, invert_y
 VIEW_AXES = {
@@ -26,11 +23,20 @@ VIEW_AXES = {
     "-X": ("Y", "Z", True,  False),
 }
 
+@dataclass
+class ColourBar:
+    norm: colors.Normalize
+    cmap: colors.Colormap
+    label: str
+    tick_step: float
+
 def pub_model(vertices,facets,normals,
               facet_colours, shading_flags,
               out_stem,
-              lims = 0.6, ticks=0.5, titlesize=35, labelsize=30,
-              norm=None, cmap=None, cbar_label=None, cbar_params=None):
+              lims:float = 0.6, ticks:float = 0.5, 
+              titlesize: float = 35, labelsize: float = 30,
+              cbar:ColourBar=None):
+            #   norm=None, cmap=None, cbar_label=None, cbar_params=None):
     
     views = ['+Z', '+Y', '+X', '-Z', '-Y', '-X']
 
@@ -68,12 +74,13 @@ def pub_model(vertices,facets,normals,
             if inv_y: ax.invert_yaxis()
         
         
-        if norm is not None and cmap is not None:
-            sm = cm.ScalarMappable(norm=norm, cmap=cmap)
-            cb = fig.colorbar(sm, ax=axes.ravel(), location='right', 
-                              ticks=np.arange(cbar_params[0], cbar_params[1] + cbar_params[2], cbar_params[2]), 
-                              boundaries=np.linspace(cbar_params[0],cbar_params[1], 33, endpoint=True))
-            cb.set_label(cbar_label)
+        if cbar is not None:
+            vmin, vmax = cbar.norm.vmin, cbar.norm.vmax
+            sm = cm.ScalarMappable(norm=cbar.norm, cmap=cbar.cmap)
+            cb = fig.colorbar(sm, ax=axes.ravel(), location='right',
+                              ticks=np.arange(vmin, vmax + cbar.tick_step / 2, cbar.tick_step),
+                              boundaries=np.linspace(vmin, vmax, 33))
+            cb.set_label(cbar.label)
         
         # fig.tight_layout()
         fig.savefig(f'{out_stem}.pdf', bbox_inches='tight', dpi=300)

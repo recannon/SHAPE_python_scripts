@@ -1,5 +1,8 @@
 #Last modified by @recannon 20261126
 
+#20261128 - Simplified func call with ColourBar dataclass
+#20261110
+
 #Used for pretty much everything
 import argparse
 from dataclasses import dataclass
@@ -14,6 +17,12 @@ from ..simulation.gravitational_environment import gravitational_potential_and_s
 from ..plotting import model
 import trimesh #lc and model (as can take obj as file input type)
 from ..io.mod_io import modFile #lc and model (if given as shape mod format)
+
+def colour_facets(values, vmin, vmax, tick_step, label, cmap_name='Spectral_r'):
+    norm = colors.Normalize(vmin=vmin, vmax=vmax)
+    cmap = plt.get_cmap(cmap_name)
+    facet_colours = cmap(norm(values))[:, :3]
+    return facet_colours, model.ColourBar(norm, cmap, label, tick_step)
 
 def write_gravenv(modfile,density,period,
                   outdir,ticks,lims,gpot_cbar=None):
@@ -51,35 +60,32 @@ def write_gravenv(modfile,density,period,
     U_plot = (-U-U_cent) * 100
     
     #Colour bar
+    cbar_label = 'Gravitational Potential [0.01 J/kg]'
     if gpot_cbar is None:
-        gpot_cbar = [U_plot.min(),U_plot.max(),0.01]
-    norm = colors.Normalize(vmin=gpot_cbar[0], vmax=gpot_cbar[1])
-    cmap = plt.get_cmap('Spectral_r')
-    facet_colours = cmap(norm(U_plot))[:, :3]            # (Nf, 3) RGB
+        gpot_cbar = [U_plot.min(), U_plot.max(), (U_plot.max()- U_plot.min()) / 20]
+    facet_colours, cbar = colour_facets(U_plot, *gpot_cbar, cbar_label)
     shading_flags = np.zeros(len(F), dtype=int)
 
     #Plot
     model.pub_model(V,F,FN,facet_colours,shading_flags,out_stem,
-                    lims=lims,ticks=ticks,
-                    norm=norm, cmap=cmap, cbar_label='Gravitational Potential [0.01 J/kg]',
-                    cbar_params=gpot_cbar)
+                    lims=lims,ticks=ticks, cbar=cbar)
+                    # norm=norm, cmap=cmap, cbar_label=,
+                    # cbar_params=gpot_cbar)
     
     #==Plot GravSlopes==
     logger.info('Plotting gravitational slopes')
     out_stem = f'{outdir}/PubGravSlopes_{identifier}'
     
     #Colour bar
-    cbar_info = [0,90,15]
-    norm = colors.Normalize(vmin=cbar_info[0], vmax=cbar_info[1])
-    cmap = plt.get_cmap('Spectral_r')
-    facet_colours = cmap(norm(slopes))[:, :3]            # (Nf, 3) RGB
+    cbar_label = 'Gravitational Slope [degrees]'
+    facet_colours, cbar = colour_facets(slopes, 0, 90, 15, cbar_label)
     shading_flags = np.zeros(len(F), dtype=int)
     
     #Plot
     model.pub_model(V,F,FN,facet_colours,shading_flags,out_stem,
-                    lims=lims,ticks=ticks,
-                    norm=norm, cmap=cmap, cbar_label='Gravitational Slope [degrees]',
-                    cbar_params=cbar_info)
+                    lims=lims,ticks=ticks, cbar=cbar)
+                    # norm=norm, cmap=cmap, cbar_label='Gravitational Slope [degrees]',
+                    # cbar_params=cbar_info)
 
 
 
