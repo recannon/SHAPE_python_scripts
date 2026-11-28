@@ -42,6 +42,7 @@ def write_gravenv(modfile,density,period,
         mod_info = modFile.from_file(modfile)
         mod_vx = mod_info.components[0]
         V,F,FN,FNa = mod_vx.vertices, mod_vx.facets, mod_vx.FN, mod_vx.FNa
+        mesh = trimesh.Trimesh(vertices=V, faces=F)
     if str(modfile).endswith('.obj'):
         mesh = trimesh.load(modfile)
         V  = mesh.vertices
