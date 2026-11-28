@@ -25,7 +25,8 @@ from ..cli.slurm_pshape import slurm_pshape
 
 def run_grid_scan(mod_template,obs_template,
                   p1,p2,
-                  angle2_range,angle2):
+                  angle2_range,angle2,
+                  job_name,job_time,job_mem,job_cores,job_n_cores):
     
     cwd = Path.cwd()
     
@@ -45,7 +46,7 @@ def run_grid_scan(mod_template,obs_template,
         make_grid_scan_files(p1,p2,p1_vals,p2_vals,polescan,
                              mod_template,obs_template,cwd,angle2) 
     
-        slurm_pshape([1,no_jobs], 'grid_scan', 12, 1, 12, 2)
+        slurm_pshape([1,no_jobs], job_name, job_time, job_cores, job_n_cores, job_mem)
 
         # script_dir = Path(__file__).resolve().parents[2]
         # subprocess.run(["sbatch", f"--array=1-{no_jobs}", f'{script_dir}/launch_fitting.sbatch'])
@@ -83,7 +84,7 @@ def run_grid_scan(mod_template,obs_template,
         shutil.copy(f'{subdir}/namecores.txt', f'{cwd}/namecores.txt')
 
         #Hard coding this for now, will add arg calls later.
-        slurm_pshape([1,no_jobs], 'grid_scan', 12, 1, 12, 2, a2_list)
+        slurm_pshape([1,no_jobs], job_name, job_time, job_cores, job_n_cores, job_mem, a2_list)
         # a2_strs = [str(angle) for angle in a2_list]
         # script_dir = Path(__file__).resolve().parents[2]
         # subprocess.run(["sbatch", f"--array=1-{no_jobs}", f'{script_dir}/launch_fitting.sbatch', ' '.join(a2_strs)])
@@ -239,6 +240,18 @@ Valid LOCs: rs* os* spin shape*''')
     file_group.add_argument("-obs", "--obs-template", type=Path, default=Path('./obs.template'),
                             help="The template obs file. Will not be changed")
 
+    slurm_group = parser.add_argument_group("Optional slurm inputs.")
+    slurm_group.add_argument('--job-name', type=str, default='run_grid'
+                                 help='SBATCH --job-name : Default: run_grid')
+    slurm_group.add_argument('--job-time', type=float, default=2,
+                                help='SBATCH --time : Default: 2 [int]')
+    slurm_group.add_argument('--job-mem', type=int, default=2,
+                                help='SBATCH --mem : Default: 2 [int]')
+    slurm_group.add_argument('--job-nodes', type=int, default=1,
+                                help='SBATCH --nodes : Default 1 [int]')
+    slurm_group.add_argument('--job-n-cores', type=int, default=12,
+                                help='SBATCH --ntasks-per-node : Default: 12 [int]')
+
     return parser.parse_args()
 
 def validate_args(args):
@@ -314,7 +327,8 @@ def main():
     logger.info(f'Using templates: {args.mod_template} and {args.obs_template}')
 
     run_grid_scan(args.mod_template,args.obs_template,
-                  args.param1,args.param2,args.angle2_range,args.angle2)
+                  args.param1,args.param2,args.angle2_range,args.angle2,
+                  args.job_name,args.job_time,args.job_mem,args.job_cores,args.job_n_cores)
 
     return True
 
