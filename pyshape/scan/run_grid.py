@@ -241,7 +241,7 @@ Valid LOCs: rs* os* spin shape*''')
                             help="The template obs file. Will not be changed")
 
     slurm_group = parser.add_argument_group("Optional slurm inputs.")
-    slurm_group.add_argument('--job-name', type=str, default='run_grid'
+    slurm_group.add_argument('--job-name', type=str, default='run_grid',
                                  help='SBATCH --job-name : Default: run_grid')
     slurm_group.add_argument('--job-time', type=float, default=2,
                                 help='SBATCH --time : Default: 2 [int]')
